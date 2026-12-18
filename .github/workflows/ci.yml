@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - name: Build release binaries
+        run: |
+          for os in linux darwin windows; do
+            ext=""; [ "$os" = windows ] && ext=".exe"
+            GOOS=$os GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "dist/logcount-$os-amd64$ext" .
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: logcount-binaries
+          path: dist/
